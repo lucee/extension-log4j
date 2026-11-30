@@ -143,11 +143,37 @@ component extends="org.lucee.cfml.test.LuceeTestCase" labels="log4j" {
 	}
 
 	private boolean function isH2NotSupported() {
+		if ( structKeyExists( variables, "_h2NotSupported" ) ) {
+			return variables._h2NotSupported;
+		}
 		try {
-			return structIsEmpty( server.getTestService( "h2", server._getTempDir( "Log4jTest" ) ) );
+			if ( structIsEmpty( server.getTestService( "h2", server._getTempDir( "Log4jTest" ) ) ) ) {
+				variables._h2NotSupported = true;
+				return true;
+			}
 		}
 		catch ( any e ) {
+			variables._h2NotSupported = true;
 			return true;
+		}
+		// This test creates the datasource with bundlename="org.lucee.h2", which needs OSGi.
+		// Lucee 9 without the OSGi extension still reports H2 as a test service, then fails to load the driver.
+		try {
+			admin
+				action="updateDatasource" type="server" password="#request.ServerAdminPassword#"
+				name="__log4j_h2_osgi_probe" newName="__log4j_h2_osgi_probe" classname="org.h2.Driver" bundlename="org.lucee.h2"
+				dsn="jdbc:h2:mem:log4j_h2_osgi_probe" dbusername="sa" dbpassword=""
+				connectionLimit="1" connectionTimeout="0" blob="false" clob="false" validate="false" storage="false";
+			try {
+				admin action="removeDatasource" type="server" password="#request.ServerAdminPassword#" name="__log4j_h2_osgi_probe";
+			}
+			catch ( any e ) {}
+			variables._h2NotSupported = false;
+			return false;
+		}
+		catch ( any e ) {
+			variables._h2NotSupported = findNoCase( "OSGi is not installed", e.message ) || findNoCase( "OSGiNotAvailable", e.type ?: "" );
+			return variables._h2NotSupported;
 		}
 	}
 
