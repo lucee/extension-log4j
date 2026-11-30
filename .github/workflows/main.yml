@@ -294,6 +294,9 @@ jobs:
           if [[ "$VERSION" == *-SNAPSHOT ]] || [[ "$VERSION" =~ -(RC|BETA|ALPHA)$ ]]; then
             echo "------- Maven Install (signed) $VERSION, Lucee Maven repository (maven.lucee-services.com), never Central -------"
             mvn -B -e -f pom.xml clean install -Dgoal=install -DperformRelease=true -Drevision="$VERSION" --settings maven-settings.xml
+          elif [[ "$VERSION" == *-* ]]; then
+            echo "::error::refusing to publish $VERSION to Maven Central: only a final version (no qualifier) may go to Central"
+            exit 1
           else
             echo "------- Maven Deploy release $VERSION to Maven Central -------"
             mvn -B -e -f pom.xml clean deploy -Dgoal=deploy -DperformRelease=true -Drevision="$VERSION" --settings maven-settings.xml
