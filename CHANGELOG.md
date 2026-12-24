@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [LDEV-7222](https://luceeserver.atlassian.net/browse/LDEV-7222) — support several appenders per logger (LDEV-6792), and load on 9.0.0.0 development builds of the core
 - [LDEV-6518](https://luceeserver.atlassian.net/browse/LDEV-6518) — update the bundled Log4j (`log4j-api`, `log4j-core`) from 2.26.0 to 2.26.1 (CVE-2026-49844)
 
 ## 1.0.0.1-BETA

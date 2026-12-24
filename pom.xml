@@ -29,6 +29,9 @@
         <mvnArtifactId>log4j</mvnArtifactId>
         <filename>log4j-extension</filename>
         <luceeCoreVersion>9.0.0.266-ALPHA</luceeCoreVersion>
+        <!-- LDEV-7222 lucee-core-version of the manifest, lower than the version the extension is built against: the development
+             builds of the core are 9.0.0.0-ALPHA and have to load it -->
+        <luceeMinCoreVersion>9.0.0.0-ALPHA</luceeMinCoreVersion>
         <releaseType>server</releaseType>
         <label>Log4j Extension</label>
         <class>org.lucee.extension.log4j.Log4jEngine</class>
@@ -170,6 +173,7 @@
                                     <property name="artifactId" value="${project.artifactId}"/>
                                     <property name="id" value="${id}"/>
                                     <property name="luceeCoreVersion" value="${luceeCoreVersion}"/>
+                                    <property name="luceeMinCoreVersion" value="${luceeMinCoreVersion}"/>
                                     <property name="releaseType" value="${releaseType}"/>
                                     <property name="label" value="${label}"/>
                                     <property name="class" value="${class}"/>

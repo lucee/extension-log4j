@@ -155,7 +155,7 @@ groupId: "${groupId}"
 artifactId: "${artifactId}"
 name: "${label}"
 description: "${description}"
-lucee-core-version: "${luceeCoreVersion}"
+lucee-core-version: "${luceeMinCoreVersion}"
 release-type: ${releaseType}
 start-bundles: false
 log-engine: "[{'class':'${class}','maven':'${mvnGroupId}:${mvnArtifactId}:${bundleversion}'}]"

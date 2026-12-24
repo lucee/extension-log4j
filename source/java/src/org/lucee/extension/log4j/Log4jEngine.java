@@ -29,6 +29,7 @@ import lucee.commons.io.log.Log;
 import lucee.commons.io.log.LogEngine;
 import org.lucee.extension.log4j.appender.ConsoleAppender;
 import org.lucee.extension.log4j.appender.DatasourceAppender;
+import org.lucee.extension.log4j.appender.RenamedAppender;
 import org.lucee.extension.log4j.appender.ResourceAppender;
 import org.lucee.extension.log4j.appender.TaskAppender;
 import org.lucee.extension.log4j.layout.ClassicLayout;
@@ -94,7 +95,7 @@ public final class Log4jEngine implements LogEngine {
 		PrintWriter pw = errorStream ? config.getErrWriter() : config.getOutWriter();
 		if (pw == null) pw = new PrintWriter(errorStream ? System.err : System.out);
 
-		return _getLogger(config, getConsoleAppender(name, pw, PatternLayout.newBuilder().withPattern(getDefaultPattern(config)).build(), true), name, level);
+		return _getLogger(config, name, level, getConsoleAppender(name, pw, PatternLayout.newBuilder().withPattern(getDefaultPattern(config)).build(), true));
 	}
 
 	@Override
@@ -103,7 +104,7 @@ public final class Log4jEngine implements LogEngine {
 		if (async) {
 			a = new TaskAppender(config, a);
 		}
-		return _getLogger(config, a, name, level);
+		return _getLogger(config, name, level, a);
 	}
 
 	private static ClassDefinition cd(String className) {
@@ -426,10 +427,17 @@ public final class Log4jEngine implements LogEngine {
 
 	@Override
 	public Log getLogger(Config config, Object appender, String name, int level) throws PageException {
-		return _getLogger(config, toAppender(appender), name, level);
+		Object[] objects = unpack(appender);
+		Appender[] appenders = new Appender[objects.length];
+		for (int i = 0; i < objects.length; i++) {
+			appenders[i] = toAppender(objects[i]);
+			// log4j identifies the appenders of a logger by name, all appenders of a logger have the name of the logger
+			if (i > 0) appenders[i] = new RenamedAppender(appenders[i], name + "-" + i);
+		}
+		return _getLogger(config, name, level, appenders);
 	}
 
-	private static final LogAdapter _getLogger(Config config, Appender appender, String name, int level) {
+	private static final LogAdapter _getLogger(Config config, String name, int level, Appender... appenders) {
 		Level le = LogAdapter.toLevel(level);
 		if (!(LogManager.getFactory() instanceof org.apache.logging.log4j.core.impl.Log4jContextFactory)) {
 			init();
@@ -447,7 +455,9 @@ public final class Log4jEngine implements LogEngine {
 			}
 
 			cl.setAdditive(false);
-			cl.addAppender(appender);
+			for (Appender appender: appenders) {
+				cl.addAppender(appender);
+			}
 			cl.setLevel(LogAdapter.toLevel(level));
 		}
 		else {
@@ -476,7 +486,30 @@ public final class Log4jEngine implements LogEngine {
 
 	@Override
 	public void closeAppender(Object appender) throws PageException {
-		toAppender(appender).stop();
+		// all appenders are stopped, even if one fails
+		RuntimeException failure = null;
+		for (Object a: unpack(appender)) {
+			try {
+				toAppender(a).stop();
+			}
+			catch (RuntimeException e) {
+				if (failure == null) failure = e;
+				else failure.addSuppressed(e);
+			}
+		}
+		if (failure != null) throw failure;
+	}
+
+	// LDEV-6792 a logger with several appenders gets them in a lucee.commons.io.log.AppenderList, that class is part of the core
+	// and not of the loader API, and older core versions do not have it
+	private static Object[] unpack(Object appender) throws PageException {
+		if (appender == null || !"lucee.commons.io.log.AppenderList".equals(appender.getClass().getName())) return new Object[] { appender };
+		try {
+			return (Object[]) appender.getClass().getMethod("getAppenders").invoke(appender);
+		}
+		catch (Exception e) {
+			throw Util.toPageException(e);
+		}
 	}
 
 	private Appender toAppender(Object l) throws PageException {
