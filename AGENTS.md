@@ -29,7 +29,7 @@ CI (`.github/workflows/main.yml`) builds once and runs the tests with [script-ru
 
 ## Notes
 
-- The extension only uses the loader API (through `org.lucee.extension.log4j.Util`), never core classes.
+- The extension only uses the loader API (through `org.lucee.extension.log4j.Util`), never core classes (one exception: `lucee.commons.io.log.AppenderList`, read by reflection).
 - Class definitions written to the configuration keep the names of the former built-in implementation (`lucee.commons.io.log.log4j2.appender.ConsoleAppender` and so on), so a configuration works with and without this extension. Do not change them.
-- Minimum Lucee version is in `luceeCoreVersion` in `pom.xml`, it must be a Lucee version that knows the `log-engine` manifest attribute.
+- `luceeCoreVersion` in `pom.xml` is the Lucee version the extension is built against, it must know the `log-engine` manifest attribute. `luceeMinCoreVersion` is the minimum version written to the manifest (`lucee-core-version`).
 - Behaviour must stay identical to the log4j implementation that was in the Lucee core until Lucee 8.

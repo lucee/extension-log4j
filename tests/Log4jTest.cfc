@@ -21,6 +21,26 @@ component extends="org.lucee.cfml.test.LuceeTestCase" labels="log4j" {
 				expect( getApplicationSettings().log4j.version ).notToBe( "simple" );
 			});
 
+			it( title="LDEV-7222 all appenders of a logger receive the message", body=function( currentSpec ) {
+				var name = "log4jtest-multi-" & createUUID();
+				var files = [ expandPath( "{lucee-config}/logs/#name#-1.log" ), expandPath( "{lucee-config}/logs/#name#-2.log" ) ];
+				try {
+					admin action="updateLogSettings" type="server" password="#request.ServerAdminPassword#" name="#name#" level="info"
+						appenders=[
+							{ appenderClass: "resource", appenderArgs: { path: files[ 1 ] }, layoutClass: "classic", layoutArgs: {} },
+							{ appenderClass: "resource", appenderArgs: { path: files[ 2 ] }, layoutClass: "classic", layoutArgs: {} }
+						];
+					var token = createUUID();
+					writeLog( text="multi #token#", log=name, type="information" );
+					expect( fileRead( files[ 1 ] ) ).toInclude( token );
+					expect( fileRead( files[ 2 ] ) ).toInclude( token );
+				}
+				finally {
+					removeLog( name, files[ 1 ] );
+					if ( fileExists( files[ 2 ] ) ) fileDelete( files[ 2 ] );
+				}
+			});
+
 			it( title="json layout writes one json document per log entry", body=function( currentSpec ) {
 				var name = "log4jtest-json-" & createUUID();
 				var file = expandPath( "{lucee-config}/logs/#name#.log" );
